@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Business Central P&L</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 14px; color: #1a1a1a; background: #f5f5f3; min-height: 100vh; }
+  #root { max-width: 960px; margin: 0 auto; padding: 2rem 1.5rem; }
+
+  .hd { display: flex; align-items: center; gap: 12px; margin-bottom: 2rem; }
+  .hd-mark { width: 36px; height: 36px; background: #0f6e56; border-radius: 9px; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 13px; font-weight: 700; flex-shrink: 0; }
+  .hd-main { font-size: 16px; font-weight: 600; }
+  .hd-sub { font-size: 12px; color: #666; margin-top: 1px; }
+
+  .card { background: #fff; border-radius: 12px; border: 1px solid #e5e5e3; padding: 1.5rem; margin-bottom: 1.25rem; }
+
+  label { display: block; font-size: 12px; color: #555; margin-bottom: 5px; font-weight: 500; }
+  input[type=text], input[type=password], input[type=date], select {
+    width: 100%; padding: 9px 12px; border: 1px solid #ddd; border-radius: 8px;
+    font-size: 14px; font-family: inherit; outline: none; background: #fff; color: #1a1a1a;
+  }
+  input:focus, select:focus { border-color: #0f6e56; box-shadow: 0 0 0 3px rgba(15,110,86,.1); }
+  .fl { margin-bottom: 14px; }
+  .fl-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+  button { font-family: inherit; cursor: pointer; border-radius: 8px; font-size: 14px; font-weight: 500; transition: all .15s; }
+  .btn-primary { background: #0f6e56; color: #fff; border: none; padding: 11px 20px; width: 100%; margin-top: 4px; }
+  .btn-primary:hover { background: #085041; }
+  .btn-primary:disabled { opacity: .4; cursor: not-allowed; }
+  .btn-outline { background: transparent; border: 1px solid #ddd; color: #333; padding: 7px 14px; font-size: 13px; }
+  .btn-outline:hover { background: #f5f5f3; }
+
+  .notice { background: #eaf0fd; color: #1a4ba8; padding: 11px 14px; border-radius: 8px; font-size: 12px; line-height: 1.6; margin-bottom: 16px; }
+  .err { background: #fdf0f0; color: #991f1f; padding: 11px 14px; border-radius: 8px; font-size: 13px; line-height: 1.6; margin-top: 12px; border: 1px solid #f5c0c0; }
+
+  .co-list { display: flex; flex-direction: column; gap: 8px; }
+  .co-card { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border: 1px solid #e5e5e3; border-radius: 10px; cursor: pointer; background: #fff; transition: all .15s; }
+  .co-card:hover { border-color: #0f6e56; background: #f0faf7; }
+  .co-ico { width: 36px; height: 36px; border-radius: 9px; background: #d9f0e9; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: #085041; flex-shrink: 0; }
+  .co-name { font-size: 14px; font-weight: 600; }
+  .co-id { font-size: 11px; color: #888; margin-top: 2px; font-family: monospace; }
+
+  .rpt-top { display: flex; align-items: center; gap: 10px; margin-bottom: 1.25rem; flex-wrap: wrap; }
+  .rpt-title { font-size: 18px; font-weight: 600; flex: 1; min-width: 160px; }
+  .date-row { display: flex; align-items: center; gap: 8px; margin-bottom: 1.25rem; flex-wrap: wrap; }
+  .date-row span { font-size: 12px; color: #666; }
+  .date-row input[type=date] { width: auto; }
+
+  .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 1.75rem; }
+  .kpi { background: #f5f5f3; padding: 14px 16px; border-radius: 10px; }
+  .kpi-l { font-size: 10px; color: #888; text-transform: uppercase; letter-spacing: .07em; margin-bottom: 6px; font-weight: 600; }
+  .kpi-v { font-family: 'SF Mono', 'Fira Code', Consolas, monospace; font-size: 20px; font-weight: 600; }
+  .kpi-s { font-size: 10px; color: #888; margin-top: 4px; }
+  .g { color: #0f6e56; } .r { color: #a32d2d; }
+
+  table.pl { width: 100%; border-collapse: collapse; }
+  table.pl tr.sp td { height: 10px; }
+  table.pl tr.hdr td { font-size: 10px; color: #888; text-transform: uppercase; letter-spacing: .07em; padding: 14px 8px 5px; border-bottom: 1px solid #e5e5e3; font-weight: 600; }
+  table.pl tr.det td { padding: 5px 8px; font-size: 13px; }
+  table.pl tr.sub td { padding: 7px 8px; font-weight: 600; border-top: 1px solid #e5e5e3; font-size: 13px; }
+  table.pl tr.tot td { padding: 9px 8px; font-weight: 700; font-size: 14px; border-top: 2px solid #1a1a1a; border-bottom: 2px solid #1a1a1a; }
+  table.pl td.n { font-family: 'SF Mono', 'Fira Code', Consolas, monospace; text-align: right; white-space: nowrap; min-width: 110px; }
+  table.pl td.rn { color: #a32d2d; }
+
+  .spin { display: inline-block; width: 15px; height: 15px; border: 2px solid #ddd; border-top-color: #0f6e56; border-radius: 50%; animation: spin .7s linear infinite; vertical-align: middle; margin-right: 6px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .back { font-size: 12px; color: #888; cursor: pointer; margin-bottom: 16px; display: inline-flex; align-items: center; gap: 4px; }
+  .back:hover { color: #1a1a1a; }
+  .footer { font-size: 11px; color: #aaa; margin-top: 16px; border-top: 1px solid #e5e5e3; padding-top: 10px; }
+
+  @media (max-width: 600px) {
+    .fl-row { grid-template-columns: 1fr; }
+    .kpis { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+  // All API calls go through the local proxy — no direct calls to Azure or BC
+  const PROXY = '';  // same origin, no prefix needed
+
+  const today = new Date();
+  const pad = n => String(n).padStart(2, '0');
+
+  let S = {
+    screen: 'setup',
+    tenantId: '', clientId: '', clientSecret: '', env: 'Production',
+    token: null, companies: [], company: null, rows: [],
+    from: `${today.getFullYear()}-01-01`,
+    to: today.toISOString().slice(0, 10),
+    preset: 'ty', loading: false, err: null
+  };
+
+  async function getToken() {
+    const r = await fetch(`${PROXY}/api/token`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ tenantId: S.tenantId, clientId: S.clientId, clientSecret: S.clientSecret })
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error_description || d.error || 'Authentication failed');
+    return d.access_token;
+  }
+
+  async function bcGet(bcPath, params = {}) {
+    const qs = new URLSearchParams({ tenantId: S.tenantId, env: S.env, path: bcPath, ...params });
+    const r = await fetch(`${PROXY}/api/bc?${qs}`, {
+      headers: { Authorization: `Bearer ${S.token}`, Accept: 'application/json' }
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error?.message || d.error?.code || d.error || 'BC API error');
+    return d;
+  }
+
+  async function connect() {
+    const gv = id => document.getElementById(id)?.value.trim() || '';
+    S.tenantId     = gv('tid') || S.tenantId;
+    S.clientId     = gv('cid') || S.clientId;
+    S.clientSecret = document.getElementById('cs')?.value || S.clientSecret;
+    S.env          = gv('env') || S.env || 'Production';
+    S.loading = true; S.err = null; render();
+    try {
+      S.token = await getToken();
+      const d = await bcGet('companies');
+      S.companies = d.value || [];
+      if (!S.companies.length) throw new Error('No companies found in this environment.');
+      if (S.companies.length === 1) { S.company = S.companies[0]; await loadStatement(); }
+      else { S.screen = 'picker'; }
+    } catch(e) { S.err = e.message; }
+    S.loading = false; render();
+  }
+
+  async function loadStatement() {
+    S.loading = true; S.err = null; render();
+    try {
+      const d = await bcGet(`companies(${S.company.id})/incomeStatement`, {
+        '$filter': `dateFilter eq '${S.from}..${S.to}'`,
+        '$orderby': 'lineNumber',
+        '$top': '500'
+      });
+      S.rows = d.value || [];
+      S.screen = 'report';
+    } catch(e) { S.err = e.message; }
+    S.loading = false; render();
+  }
+
+  function fmt(n) {
+    if (n == null) return '';
+    if (n === 0) return '—';
+    const abs = Math.abs(n);
+    const s = abs.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return n < 0 ? `(${s})` : s;
+  }
+  function pct(a, b) { return !b ? '' : ((a / b) * 100).toFixed(1) + '%'; }
+
+  function getKPIs() {
+    const totals = S.rows.filter(r => r.lineType === 'total');
+    const subs   = S.rows.filter(r => r.lineType === 'groupTotal');
+    const find = (arr, ...kw) => { for (const k of kw) { const r = arr.find(r => r.display.toLowerCase().includes(k)); if (r) return r.balance; } return null; };
+    return {
+      rev: find(totals, 'revenue', 'income', 'sales') ?? find(subs, 'revenue', 'income', 'sales'),
+      gp:  find(totals, 'gross profit') ?? find(subs, 'gross profit'),
+      ni:  find(totals, 'net income', 'net profit', 'profit for') ?? find(subs, 'net income', 'net profit')
+    };
+  }
+
+  function applyPreset(p) {
+    S.preset = p;
+    const y = today.getFullYear(), m = today.getMonth(), q = Math.floor(m / 3);
+    if (p === 'ty')      { S.from = `${y}-01-01`; S.to = today.toISOString().slice(0, 10); }
+    else if (p === 'ly') { S.from = `${y-1}-01-01`; S.to = `${y-1}-12-31`; }
+    else if (p === 'tq') {
+      const qs = q * 3, qe = new Date(y, qs + 3, 0);
+      S.from = `${y}-${pad(qs+1)}-01`; S.to = `${y}-${pad(qs+3)}-${pad(qe.getDate())}`;
+    } else if (p === 'lq') {
+      const lq = (q + 3) % 4, ly = q === 0 ? y - 1 : y, qs = lq * 3, qe = new Date(ly, qs + 3, 0);
+      S.from = `${ly}-${pad(qs+1)}-01`; S.to = `${ly}-${pad(qs+3)}-${pad(qe.getDate())}`;
+    } else if (p === 'tm') { S.from = `${y}-${pad(m+1)}-01`; S.to = today.toISOString().slice(0, 10); }
+    else if (p === 'lm') {
+      const lmd = new Date(y, m, 0);
+      S.from = `${lmd.getFullYear()}-${pad(lmd.getMonth()+1)}-01`; S.to = lmd.toISOString().slice(0, 10);
+    }
+  }
+
+  function periodLabel() {
+    const f = d => new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    return `${f(S.from)} – ${f(S.to)}`;
+  }
+
+  function renderSetup() {
+    return `
+<div class="card">
+  <div class="hd">
+    <div class="hd-mark">BC</div>
+    <div><div class="hd-main">Business Central P&amp;L</div><div class="hd-sub">Connect via Azure AD app</div></div>
+  </div>
+  <div class="notice">Enter your Azure AD app credentials. Nothing is saved — credentials are used only for this session.</div>
+  <div class="fl-row">
+    <div class="fl"><label>Tenant ID</label><input id="tid" type="text" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" value="${S.tenantId}"></div>
+    <div class="fl"><label>Client ID</label><input id="cid" type="text" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" value="${S.clientId}"></div>
+  </div>
+  <div class="fl-row">
+    <div class="fl"><label>Client Secret</label><input id="cs" type="password" placeholder="App secret value" value="${S.clientSecret}"></div>
+    <div class="fl"><label>Environment Name</label><input id="env" type="text" placeholder="Production" value="${S.env}"></div>
+  </div>
+  <button class="btn-primary" onclick="connect()" ${S.loading ? 'disabled' : ''}>
+    ${S.loading ? '<span class="spin"></span>Connecting…' : 'Connect to Business Central'}
+  </button>
+  ${S.err ? `<div class="err"><strong>Error:</strong> ${S.err}</div>` : ''}
+</div>`;
+  }
+
+  function renderPicker() {
+    const cards = S.companies.map(c => `
+<div class="co-card" onclick="selCo('${c.id}')">
+  <div class="co-ico">${c.name.slice(0, 2).toUpperCase()}</div>
+  <div><div class="co-name">${c.name}</div><div class="co-id">${c.id}</div></div>
+</div>`).join('');
+    return `
+<div class="card">
+  <div class="hd">
+    <div class="hd-mark">BC</div>
+    <div><div class="hd-main">Select Company</div><div class="hd-sub">${S.companies.length} companies found in ${S.env}</div></div>
+  </div>
+  <div class="co-list">${cards}</div>
+  ${S.loading ? `<div style="text-align:center;margin-top:16px;color:#888"><span class="spin"></span>Loading…</div>` : ''}
+  ${S.err ? `<div class="err">${S.err}</div>` : ''}
+</div>`;
+  }
+
+  function renderReport() {
+    const { rev, gp, ni } = getKPIs();
+    const kpis = `
+<div class="kpis">
+  <div class="kpi"><div class="kpi-l">Revenue</div><div class="kpi-v">${rev != null ? fmt(rev) : '—'}</div><div class="kpi-s">${periodLabel()}</div></div>
+  <div class="kpi"><div class="kpi-l">Gross Profit</div><div class="kpi-v ${gp != null ? (gp >= 0 ? 'g' : 'r') : ''}">${gp != null ? fmt(gp) : '—'}</div><div class="kpi-s">${gp != null && rev ? pct(gp, rev) + ' margin' : ''}</div></div>
+  <div class="kpi"><div class="kpi-l">Net Income</div><div class="kpi-v ${ni != null ? (ni >= 0 ? 'g' : 'r') : ''}">${ni != null ? fmt(ni) : '—'}</div><div class="kpi-s">${ni != null && rev ? pct(ni, rev) + ' margin' : ''}</div></div>
+</div>`;
+
+    const trows = S.rows.map(r => {
+      if (r.lineType === 'spacer') return `<tr class="sp"><td colspan="2"></td></tr>`;
+      let cls = 'det';
+      if (r.lineType === 'header') cls = 'hdr';
+      else if (r.lineType === 'total') cls = 'tot';
+      else if (r.lineType === 'groupTotal') cls = 'sub';
+      const ind = `padding-left:${8 + (r.indentation || 0) * 18}px`;
+      const n = r.balance;
+      const numCell = (n != null && n !== 0) ? `<td class="n${n < 0 ? ' rn' : ''}">${fmt(n)}</td>` : `<td class="n"></td>`;
+      return `<tr class="${cls}"><td style="${ind}">${r.display}</td>${numCell}</tr>`;
+    }).join('');
+
+    return `
+<div class="back" onclick="goBack()">← Change company</div>
+<div class="card">
+  <div class="rpt-top">
+    <div class="rpt-title">Profit &amp; Loss — ${S.company.name}</div>
+    <select onchange="onPreset(this.value)" style="font-size:13px;width:auto">
+      <option value="ty"     ${S.preset==='ty'    ?'selected':''}>This year</option>
+      <option value="ly"     ${S.preset==='ly'    ?'selected':''}>Last year</option>
+      <option value="tq"     ${S.preset==='tq'    ?'selected':''}>This quarter</option>
+      <option value="lq"     ${S.preset==='lq'    ?'selected':''}>Last quarter</option>
+      <option value="tm"     ${S.preset==='tm'    ?'selected':''}>This month</option>
+      <option value="lm"     ${S.preset==='lm'    ?'selected':''}>Last month</option>
+      <option value="custom" ${S.preset==='custom'?'selected':''}>Custom range</option>
+    </select>
+    <button class="btn-outline" onclick="refresh()">&#8635; Refresh</button>
+  </div>
+  <div class="date-row">
+    <span>From</span>
+    <input type="date" value="${S.from}" onchange="S.from=this.value;S.preset='custom';render()">
+    <span>to</span>
+    <input type="date" value="${S.to}" onchange="S.to=this.value;S.preset='custom';render()">
+    <button class="btn-outline" onclick="refresh()">Apply</button>
+  </div>
+  ${S.loading
+    ? `<div style="text-align:center;padding:2.5rem;color:#888"><span class="spin"></span>Loading statement…</div>`
+    : `${kpis}${S.rows.length
+        ? `<table class="pl"><tbody>${trows}</tbody></table>`
+        : `<p style="color:#888;font-size:13px;padding:1rem 0">No data returned for this period.</p>`
+      }`
+  }
+  ${S.err ? `<div class="err"><strong>Error:</strong> ${S.err}</div>` : ''}
+  <div class="footer">${S.company.name} · ${periodLabel()} · Amounts in local currency</div>
+</div>`;
+  }
+
+  function render() {
+    const el = document.getElementById('root');
+    if (!el) return;
+    if      (S.screen === 'setup')  el.innerHTML = renderSetup();
+    else if (S.screen === 'picker') el.innerHTML = renderPicker();
+    else if (S.screen === 'report') el.innerHTML = renderReport();
+  }
+
+  function selCo(id)   { S.company = S.companies.find(c => c.id === id); loadStatement(); }
+  function goBack()    { S.screen = S.companies.length > 1 ? 'picker' : 'setup'; render(); }
+  function onPreset(v) { applyPreset(v); if (S.screen === 'report') loadStatement(); }
+  function refresh()   { if (S.company) loadStatement(); }
+
+  render();
+</script>
+</body>
+</html>
